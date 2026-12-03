@@ -73,8 +73,8 @@ jobs:
   sonarcloud:
     name: SonarQube Cloud
     needs: tests
-    # Secrets are not exposed to pull requests from forks.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    # Secrets are not exposed to pull requests from forks or Dependabot.
+    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]')
     runs-on: ubuntu-latest
     permissions:
       contents: read
