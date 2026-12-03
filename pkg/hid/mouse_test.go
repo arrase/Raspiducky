@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -101,5 +102,38 @@ func TestMouse_SetDevicePath(t *testing.T) {
 	}
 	if len(b2) != 6 || b2[2] != 3 {
 		t.Errorf("dev2 unexpected content: %v", b2)
+	}
+}
+
+type cancelAfterFirstWrite struct {
+	buf    bytes.Buffer
+	cancel context.CancelFunc
+}
+
+func (w *cancelAfterFirstWrite) Write(p []byte) (int, error) {
+	n, err := w.buf.Write(p)
+	if w.cancel != nil {
+		w.cancel()
+		w.cancel = nil
+	}
+	return n, err
+}
+
+func TestMouse_ClickContextCanceledReleasesButton(t *testing.T) {
+	m := NewMouse("")
+	defer func() { _ = m.Close() }()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	w := &cancelAfterFirstWrite{cancel: cancel}
+	m.SetWriter(w)
+
+	err := m.ClickContext(ctx, "left")
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected context.Canceled, got %v", err)
+	}
+
+	got := w.buf.Bytes()
+	if len(got) != 12 || got[1] != MouseButtonLeft || got[7] != 0 {
+		t.Fatalf("expected press and release reports after cancellation, got %v", got)
 	}
 }

@@ -186,7 +186,7 @@ func (m *Mouse) ClickContext(ctx context.Context, button string) error {
 		return err
 	}
 	if err := sleepContext(ctx, 20*time.Millisecond); err != nil {
-		cleanupCtx, cancel := context.WithTimeout(context.Background(), releaseCleanupTTL)
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), releaseCleanupTTL)
 		defer cancel()
 		_ = m.ButtonUpContext(cleanupCtx, button)
 		return err

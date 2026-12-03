@@ -136,7 +136,7 @@ func aliasCommonUnicode(l *Layout) {
 	l.Runes['\u00a0'] = l.Runes[' ']
 }
 
-func addDeadAccentVowels(l *Layout, deadMod, deadKey uint8, lower [5]rune, upper [5]rune) {
+func addDeadAccentVowels(l *Layout, deadMod, deadKey uint8, lower, upper [5]rune) {
 	vowels := [5]rune{'a', 'e', 'i', 'o', 'u'}
 	upperVowels := [5]rune{'A', 'E', 'I', 'O', 'U'}
 	for i := range vowels {

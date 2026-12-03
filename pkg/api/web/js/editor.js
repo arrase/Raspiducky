@@ -192,6 +192,8 @@ async function syncJobStatus() {
     }
 }
 
+const TERMINAL_JOB_STATUSES = new Set(['COMPLETED', 'FAILED', 'STOPPED']);
+
 function clearJobTimer() {
     if (state.jobTimerInterval) {
         clearInterval(state.jobTimerInterval);
@@ -199,19 +201,32 @@ function clearJobTimer() {
     }
 }
 
-function updateJobStatusUI(job) {
+function renderFailedJobStatus(job) {
     const jobBar = document.getElementById('job-status-bar');
     const pill = document.getElementById('job-status-pill');
     const idDisp = document.getElementById('job-id-display');
     const nameDisp = document.getElementById('job-name-display');
     const timerDisp = document.getElementById('job-timer-display');
+
+    jobBar.classList.remove('hidden');
+    pill.textContent = 'FAILED';
+    pill.className = 'job-status-pill failed';
+    idDisp.textContent = `Job ID: ${job.id || '---'}`;
+    nameDisp.textContent = job.error ? `Error: ${job.error}` : `Script: ${job.name || '---'}`;
+    if (job.startedAt && job.finishedAt) {
+        const dur = Math.max(0, (Date.parse(job.finishedAt) - Date.parse(job.startedAt)) / 1000).toFixed(1);
+        timerDisp.textContent = `Duration: ${dur}s`;
+    }
+}
+
+function updateJobStatusUI(job) {
+    const jobBar = document.getElementById('job-status-bar');
     const runBtn = document.getElementById('btn-run-script');
     const stopBtn = document.getElementById('btn-stop-script');
 
     const status = String(job.status).toUpperCase();
-    const isTerminal = status === 'COMPLETED' || status === 'FAILED' || status === 'STOPPED';
 
-    if (isTerminal) {
+    if (TERMINAL_JOB_STATUSES.has(status)) {
         if (job.id) {
             state.lastTerminalJobId = job.id;
         }
@@ -220,21 +235,18 @@ function updateJobStatusUI(job) {
         stopBtn.disabled = true;
 
         if (status === 'FAILED') {
-            jobBar.classList.remove('hidden');
-            pill.textContent = status;
-            pill.className = 'job-status-pill failed';
-            idDisp.textContent = `Job ID: ${job.id || '---'}`;
-            nameDisp.textContent = job.error ? `Error: ${job.error}` : `Script: ${job.name || '---'}`;
-            if (job.startedAt && job.finishedAt) {
-                const dur = Math.max(0, (Date.parse(job.finishedAt) - Date.parse(job.startedAt)) / 1000).toFixed(1);
-                timerDisp.textContent = `Duration: ${dur}s`;
-            }
+            renderFailedJobStatus(job);
         } else {
             jobBar.classList.add('hidden');
         }
         state.jobStartTime = null;
         return;
     }
+
+    const pill = document.getElementById('job-status-pill');
+    const idDisp = document.getElementById('job-id-display');
+    const nameDisp = document.getElementById('job-name-display');
+    const timerDisp = document.getElementById('job-timer-display');
 
     jobBar.classList.remove('hidden');
     pill.textContent = status;

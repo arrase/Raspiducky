@@ -270,7 +270,7 @@ func (gm *GadgetManager) setupConfigNode(gadgetPath string) (string, error) {
 	return cfgDir, nil
 }
 
-func (gm *GadgetManager) setupGadgetFunctions(gadgetPath string, cfgDir string, cfg Config) error {
+func (gm *GadgetManager) setupGadgetFunctions(gadgetPath, cfgDir string, cfg Config) error {
 	// RNDIS function must be linked first if enabled for Windows compatibility
 	if cfg.RNDIS.Enabled {
 		if err := gm.setupRNDIS(gadgetPath, cfgDir, cfg.RNDIS); err != nil {
